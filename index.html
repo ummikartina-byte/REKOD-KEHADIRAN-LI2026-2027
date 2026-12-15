@@ -1,0 +1,43 @@
+function doGet(e) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName("RekodKehadiran") || ss.insertSheet("RekodKehadiran");
+  var data = sheet.getDataRange().getValues();
+  var records = [];
+  for (var i = 1; i < data.length; i++) {
+    records.push({
+      id: data[i][0],
+      date: data[i][1],
+      studentId: Number(data[i][2]),
+      studentName: data[i][3],
+      company: data[i][4],
+      time: data[i][5],
+      status: data[i][6],
+      note: data[i][7]
+    });
+  }
+  return ContentService.createTextOutput(JSON.stringify({status: "success", records: records}))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName("RekodKehadiran") || ss.insertSheet("RekodKehadiran");
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(["ID_Rekod", "Tarikh", "ID_Pelajar", "Nama_Pelajar", "Syarikat", "Masa", "Status", "Catatan"]);
+  }
+  var payload = JSON.parse(e.postData.contents);
+  var data = sheet.getDataRange().getValues();
+  var updated = false;
+  for (var i = 1; i < data.length; i++) {
+    if (data[i][1] == payload.date && Number(data[i][2]) == Number(payload.studentId)) {
+      sheet.getRange(i + 1, 6, 1, 3).setValues([[payload.time, payload.status, payload.note || ""]]);
+      updated = true;
+      break;
+    }
+  }
+  if (!updated) {
+    sheet.appendRow([payload.id, payload.date, payload.studentId, payload.studentName, payload.company, payload.time, payload.status, payload.note || ""]);
+  }
+  return ContentService.createTextOutput(JSON.stringify({status: "saved"}))
+    .setMimeType(ContentService.MimeType.JSON);
+}
